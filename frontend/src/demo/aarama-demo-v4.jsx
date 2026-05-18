@@ -1043,10 +1043,10 @@ const fmt = (n, ccy) => (ccy || "AED") + " " + (n || 0).toLocaleString("en-US", 
 const fmtC = (n) => n >= 1000000 ? "AED " + (n / 1e6).toFixed(2) + "M" : n >= 1000 ? "AED " + (n / 1000).toFixed(1) + "K" : "AED " + n;
 
 // ─── PRIMITIVES ────────────────────────────────────────────────────────────────
-function Card({ T, children, className, style, onClick, accent }) {
+function Card({ T, children, className, style, onClick, accent, id }) {
   const isDark = T.isDark;
   return (
-    <div onClick={onClick} className={className || ""}
+    <div id={id} onClick={onClick} className={className || ""}
       style={{
         background: T.surface,
         border: "1px solid " + T.border,
@@ -1304,7 +1304,7 @@ function Tooltip({ T, term, def, spec, children }) {
 //       { for: "Finance director", reason: "..." },
 //     ]}
 //   />
-function WhyThisMatters({ T, title, lead, bullets = [], cta }) {
+function WhyThisMatters({ T, title, lead, bullets = [], cta, id }) {
   // Starts CLOSED — product data is primary, context is on demand
   const storageKey = `wtm_${title?.slice(0,20).replace(/\s/g,'_')}`;
   const [open, setOpen] = useState(() => {
@@ -1315,7 +1315,7 @@ function WhyThisMatters({ T, title, lead, bullets = [], cta }) {
     return !v;
   });
   return (
-    <div style={{ borderBottom: `1px solid ${T.border}`, fontFamily: T.fontUI }}>
+    <div id={id} style={{ borderBottom: `1px solid ${T.border}`, fontFamily: T.fontUI }}>
       <button onClick={toggle} style={{
         display: "flex", alignItems: "center", gap: 8,
         width: "100%", background: "none", border: "none",
@@ -1417,12 +1417,12 @@ const useToast = () => useContext(ToastContext);
 const DemoUIContext = React.createContext({ hideDemoUI: false, bridge: null });
 const useDemoUI = () => useContext(DemoUIContext);
 
-function Btn({ T, kind, children, onClick, icon: Icon, size, disabled }) {
+function Btn({ T, kind, children, onClick, icon: Icon, size, disabled, id }) {
   const primary = !kind || kind === "primary";
   const isDark = T.isDark;
   const secondaryBg = isDark ? (T.bg2 || "#1A2826") : "transparent";
   return (
-    <button onClick={onClick} disabled={disabled}
+    <button id={id} onClick={onClick} disabled={disabled}
       className="font-medium flex items-center gap-1.5 transition focus-visible:outline-none"
       style={{
         background: primary ? T.accent : secondaryBg,
@@ -2613,21 +2613,186 @@ function DemoCenterPage({ topbarProps, T, t, onStartJourney }) {
 // The floating coach card. Bottom-right. 300px wide. Shows: journey name,
 // current step caption (30 seconds of talking material), prev/next controls.
 // Presenter-driven — never auto-advances. The product takes full screen.
+function useDraggable(initialX = 0, initialY = 0) {
+  const [position, setPosition] = useState({ x: initialX, y: initialY });
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStart = useRef({ x: 0, y: 0 });
+
+  const handleMouseDown = useCallback((e) => {
+    if (e.button !== 0) return;
+    const tagName = e.target.tagName.toLowerCase();
+    if (tagName === "button" || tagName === "input" || tagName === "select" || tagName === "textarea" || e.target.closest("button") || e.target.closest("a")) {
+      return;
+    }
+    setIsDragging(true);
+    dragStart.current = {
+      x: e.clientX - position.x,
+      y: e.clientY - position.y
+    };
+    e.preventDefault();
+  }, [position]);
+
+  const handleTouchStart = useCallback((e) => {
+    const tagName = e.target.tagName.toLowerCase();
+    if (tagName === "button" || tagName === "input" || tagName === "select" || tagName === "textarea" || e.target.closest("button") || e.target.closest("a")) {
+      return;
+    }
+    if (e.touches.length !== 1) return;
+    setIsDragging(true);
+    dragStart.current = {
+      x: e.touches[0].clientX - position.x,
+      y: e.touches[0].clientY - position.y
+    };
+  }, [position]);
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const handleMouseMove = (e) => {
+      setPosition({
+        x: e.clientX - dragStart.current.x,
+        y: e.clientY - dragStart.current.y
+      });
+    };
+
+    const handleTouchMove = (e) => {
+      if (e.touches.length !== 1) return;
+      setPosition({
+        x: e.touches[0].clientX - dragStart.current.x,
+        y: e.touches[0].clientY - dragStart.current.y
+      });
+    };
+
+    const handleMouseUp = () => setIsDragging(false);
+    const handleTouchEnd = () => setIsDragging(false);
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
+    window.addEventListener("touchend", handleTouchEnd);
+
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+      window.removeEventListener("touchmove", handleTouchMove);
+      window.removeEventListener("touchend", handleTouchEnd);
+    };
+  }, [isDragging]);
+
+  return {
+    position,
+    dragProps: {
+      onMouseDown: handleMouseDown,
+      onTouchStart: handleTouchStart,
+      style: { cursor: isDragging ? "grabbing" : "grab", userSelect: "none" }
+    }
+  };
+}
+
+function TourHighlighter({ selector }) {
+  const [rect, setRect] = useState(null);
+
+  useEffect(() => {
+    if (!selector) {
+      setRect(null);
+      return;
+    }
+
+    const updateRect = () => {
+      const el = document.querySelector(selector);
+      if (el) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          setRect({
+            top: r.top,
+            left: r.left,
+            width: r.width,
+            height: r.height,
+          });
+        }
+      } else {
+        setRect(null);
+      }
+    };
+
+    updateRect();
+    
+    const el = document.querySelector(selector);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    const timer1 = setTimeout(updateRect, 100);
+    const timer2 = setTimeout(updateRect, 400);
+    const timer3 = setTimeout(updateRect, 800);
+    const timer4 = setTimeout(updateRect, 1200);
+
+    window.addEventListener("resize", updateRect);
+    window.addEventListener("scroll", updateRect, true);
+
+    return () => {
+      clearTimeout(timer1);
+      clearTimeout(timer2);
+      clearTimeout(timer3);
+      clearTimeout(timer4);
+      window.removeEventListener("resize", updateRect);
+      window.removeEventListener("scroll", updateRect, true);
+    };
+  }, [selector]);
+
+  if (!rect) return null;
+
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{__html: `
+        @keyframes tour-pulse {
+          0% { box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55), 0 0 0 0px rgba(16, 185, 129, 0.8); }
+          70% { box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55), 0 0 0 14px rgba(16, 185, 129, 0); }
+          100% { box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55), 0 0 0 0px rgba(16, 185, 129, 0); }
+        }
+        .tour-highlighter-pulse {
+          animation: tour-pulse 2s infinite;
+        }
+      `}} />
+      <div
+        className="tour-highlighter-pulse"
+        style={{
+          position: "fixed",
+          top: rect.top - 6,
+          left: rect.left - 6,
+          width: rect.width + 12,
+          height: rect.height + 12,
+          border: "3px solid #10B981",
+          borderRadius: "8px",
+          pointerEvents: "none",
+          zIndex: 99998,
+          transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+        }}
+      />
+    </>
+  );
+}
+
 function DemoGuideRail({ T, t, journey, stepIndex, totalSteps, onNext, onPrev, onStop, paused, onTogglePause, speed, onSpeedChange }) {
   const [minimised, setMinimised] = useState(false);
   const isRTL = t.dir === "rtl";
   const step = journey && stepIndex > 0 ? journey.path[stepIndex - 1] : null;
+  const drag = useDraggable(0, 0);
+
   if (!journey || !step) return null;
   const progress = totalSteps > 0 ? (stepIndex / totalSteps) * 100 : 0;
 
   return (
     <div style={{
       position: "fixed",
-      bottom: 72,
-      right: isRTL ? "auto" : 16,
-      left: isRTL ? 16 : "auto",
+      bottom: 20,
+      right: isRTL ? "auto" : 360,
+      left: isRTL ? 360 : "auto",
       zIndex: 8800,
       width: minimised ? 200 : 320,
+      maxHeight: "85vh",
+      display: "flex",
+      flexDirection: "column",
       background: T.surface,
       border: `1px solid ${T.border}`,
       borderLeft: `3px solid ${T.accent}`,
@@ -2636,9 +2801,10 @@ function DemoGuideRail({ T, t, journey, stepIndex, totalSteps, onNext, onPrev, o
       fontFamily: T.fontUI,
       overflow: "hidden",
       transition: "width 0.2s",
+      transform: `translate(${drag.position.x}px, ${drag.position.y}px)`,
     }}>
       {/* Header row */}
-      <div style={{ padding: "8px 12px", display: "flex", alignItems: "center", gap: 6, background: T.bg, borderBottom: `1px solid ${T.border}` }}>
+      <div {...drag.dragProps} style={{ padding: "8px 12px", display: "flex", alignItems: "center", gap: 6, background: T.bg, borderBottom: `1px solid ${T.border}`, cursor: "grab" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: T.accent, fontFamily: T.fontMono, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {journey.label}
@@ -3753,13 +3919,14 @@ function Dashboard({ topbarProps, T, t, setActive, setSelectedInvoice, isMobile,
         </div>
 
         {/* Six-cell fact strip — flush, no cards, just cells with dividers */}
-        <div style={{
+        <div id="tour-dashboard-kpis" style={{
           display:"grid",
           gridTemplateColumns: isMobile?"1fr 1fr":isTablet?"repeat(3,1fr)":"repeat(6,1fr)",
           borderTop:`1px solid ${T.border}`,
         }}>
           {facts.map((f,i)=>(
             <button key={i}
+              id={f.label.includes("Pass rate") || f.label.includes("معدل النجاح") ? "tour-dashboard-kpi-passrate" : f.label.includes("Exceptions") || f.label.includes("استثناءات") ? "tour-dashboard-kpi-exceptions" : undefined}
               onClick={()=>setActive(f.drill)}
               style={{
                 padding:isMobile?"12px 14px":"14px 20px",
@@ -3986,7 +4153,7 @@ function InvoiceDetail({ topbarProps, T, t, invoiceNum, setActive }) {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto" style={{ background: T.bg, fontFamily: T.fontUI, direction: t.dir }}>
+    <div id="tour-invoice-detail-container" className="flex-1 overflow-y-auto" style={{ background: T.bg, fontFamily: T.fontUI, direction: t.dir }}>
       <Topbar T={T} t={t} {...(topbarProps||{})} title={inv.num} subtitle={inv.buyer + " · " + (inv.buyerAr || "") + " · " + fmt(inv.amt, inv.currency)}
         actions={
           <div className="flex items-center gap-2">
@@ -4066,7 +4233,7 @@ function InvoiceDetail({ topbarProps, T, t, invoiceNum, setActive }) {
                 {failed > 0 && <span className="flex items-center gap-1"><X size={11} style={{ color: "#A52B2B" }} strokeWidth={2.5} />{failed} {t.failed.toLowerCase()}</span>}
               </div>
             </div>
-            <Card T={T} className="overflow-hidden">
+            <Card id="tour-invoice-detail-rules" T={T} className="overflow-hidden">
               {Object.entries(grouped).map(([cat, catRules], gi, arr) => (
                 <div key={cat} style={{ borderBottom: gi < arr.length - 1 ? "1px solid " + T.border : "none" }}>
                   <div className="px-4 py-2 text-[11px] uppercase font-bold flex items-center justify-between"
@@ -4101,7 +4268,7 @@ function InvoiceDetail({ topbarProps, T, t, invoiceNum, setActive }) {
 
         {/* SIGNATURE & QR CODE — only shown when the invoice has passed validation */}
         {isClean && (
-          <Card T={T} className="p-5">
+          <Card id="tour-invoice-detail-signature-qr" T={T} className="p-5">
             <div style={{ display: "grid", gap: 20, gridTemplateColumns: "200px 1fr", alignItems: "start" }}>
               {/* QR Code visual (SVG) */}
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
@@ -4237,7 +4404,7 @@ function InvoicesList({ topbarProps, T, t, setActive, setSelectedInvoice }) {
           <div className="flex-1" />
           <span className="text-[15px] tabular-nums" style={{ color: T.sub_text }}>{t.dir === "rtl" ? `عرض ${filtered.length} من 247` : `Showing ${filtered.length} of 247`}</span>
         </div>
-        <Card T={T} className="overflow-hidden">
+        <Card id="tour-invoices-list-container" T={T} className="overflow-hidden">
           {error && (
             <div className="px-4 py-3 text-[15px]" style={{ background: "#FEF2F2", color: "#991B1B", borderBottom: "1px solid " + T.border }}>
               {t.dir === "rtl" ? "تعذر تحميل الفواتير: " : "Could not load invoices: "}{error.detail || error.message}
@@ -4297,6 +4464,25 @@ function ExceptionCard({ T, t, ex, setSelectedInvoice, setActive, onResolved }) 
   const [resolving, setResolving] = useState(false);
   const [resolveResult, setResolveResult] = useState(null);
 
+  const orchestrator = typeof window !== "undefined" ? window.__demoOrchestrator : null;
+  const isTourActive = orchestrator?.running;
+  const activeJourney = orchestrator?.railProps?.journey?.id;
+  const stepIndex = orchestrator?.railProps?.stepIndex;
+
+  useEffect(() => {
+    if (isTourActive) {
+      if (activeJourney === "morning-triage" && stepIndex === 5 && ex.inv === "GIS-2026-0008") {
+        setOpen(true);
+      }
+      if (activeJourney === "fix-trn" && stepIndex === 3 && ex.inv === "GIS-2026-0004") {
+        setOpen(true);
+      }
+      if (activeJourney === "fix-trn" && stepIndex === 5 && ex.inv === "GIS-2026-0004") {
+        setOpen(true);
+      }
+    }
+  }, [isTourActive, activeJourney, stepIndex, ex.inv]);
+
   const handleResolve = async () => {
     if (mode === "demo") {
       // Demo mode: visual feedback only
@@ -4324,7 +4510,7 @@ function ExceptionCard({ T, t, ex, setSelectedInvoice, setActive, onResolved }) 
   const sevColor = ex.sev === "fail" ? "#B91C1C" : "#D97706";
   const sevBg    = ex.sev === "fail" ? "#FEF2F2" : "#FFFBEB";
   return (
-    <div style={{
+    <div id={ex.inv === "GIS-2026-0008" ? "tour-exceptions-card-0" : ex.inv === "GIS-2026-0004" ? "tour-exceptions-card-1" : undefined} style={{
       background: T.surface,
       border: `1px solid ${T.border}`,
       borderLeft: `3px solid ${sevColor}`,
@@ -4362,13 +4548,13 @@ function ExceptionCard({ T, t, ex, setSelectedInvoice, setActive, onResolved }) 
             {t.dir === "rtl" ? "تشخيص" : "AI diagnosis"}
             {open ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
           </button>
-          <Btn T={T} icon={resolving ? RefreshCw : Check} size="sm" onClick={handleResolve} disabled={resolving || (resolveResult && resolveResult.ok)}>
+          <Btn id={ex.inv === "GIS-2026-0008" ? "tour-exceptions-action-0" : ex.inv === "GIS-2026-0004" ? "tour-exceptions-action-1" : undefined} T={T} icon={resolving ? RefreshCw : Check} size="sm" onClick={handleResolve} disabled={resolving || (resolveResult && resolveResult.ok)}>
             {resolving ? "…" : t.actions.applyFix}
           </Btn>
         </div>
       </div>
       {open && (
-        <div className="px-4 pb-4 pt-0">
+        <div id={ex.inv === "GIS-2026-0008" ? "tour-exceptions-ai-trace-0" : ex.inv === "GIS-2026-0004" ? "tour-exceptions-ai-trace-1" : undefined} className="px-4 pb-4 pt-0">
           <div className="p-4" style={{ background: T.bg, border: "1px solid " + T.border, borderRadius: T.rMd }}>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 12 }}>
               <Brain size={13} style={{ color: T.accent }} strokeWidth={2.25} />
@@ -4480,7 +4666,7 @@ function ExceptionsPage({ topbarProps, T, t, setActive, setSelectedInvoice }) {
             </div>
           ))}
         </div>
-        <div className="space-y-3">
+        <div id="tour-exceptions-cards-grid" className="space-y-3">
           {exceptions.map((ex, i) => <ExceptionCard key={ex.invoiceId || ex.id || i} T={T} t={t} ex={ex} setSelectedInvoice={setSelectedInvoice} setActive={setActive} onResolved={refetch} />)}
         </div>
       </div>
@@ -4496,11 +4682,12 @@ function CFOIntelligence({ topbarProps, T, t, isMobile, isTablet }) {
   return (
     <div className="flex-1 overflow-y-auto" style={{ background: T.bg, fontFamily: T.fontUI, direction: t.dir }}>
       <Topbar T={T} t={t} {...(topbarProps||{})} title={t.nav.cfo} subtitle={t.dir === "rtl" ? "استرداد ضريبة المدخلات · توقعات التدفق النقدي · درجة قابلية التدقيق" : "Input VAT recovery · cash inflow forecast · audit-defensibility position"}
-        actions={<Btn T={T} kind="secondary" icon={exporting ? RefreshCw : Download} disabled={exporting} onClick={() => runExport(async () => pushToast({ kind: "success", title: t.dir === "rtl" ? "تم تصدير التقرير" : "Brief generated", body: t.dir === "rtl" ? "AED_47K_VAT_at_risk_Mar26.pdf · 247 فاتورة · 4 موردين" : "AED_47K_VAT_at_risk_Mar26.pdf · 247 invoices · 4 vendors flagged. Saved to ~/Downloads (demo)." }))}>{exporting ? (t.dir === "rtl" ? "جاري الإنشاء…" : "Generating…") : t.actions.exportBrief}</Btn>} />
+        actions={<Btn id="tour-cfo-export-brief-btn" T={T} kind="secondary" icon={exporting ? RefreshCw : Download} disabled={exporting} onClick={() => runExport(async () => pushToast({ kind: "success", title: t.dir === "rtl" ? "تم تصدير التقرير" : "Brief generated", body: t.dir === "rtl" ? "AED_47K_VAT_at_risk_Mar26.pdf · 247 فاتورة · 4 موردين" : "AED_47K_VAT_at_risk_Mar26.pdf · 247 invoices · 4 vendors flagged. Saved to ~/Downloads (demo)." }))}>{exporting ? (t.dir === "rtl" ? "جاري الإنشاء…" : "Generating…") : t.actions.exportBrief}</Btn>} />
       <div style={{ padding: "16px 20px 20px", display: "flex", flexDirection: "column", gap: 16 }}>
 
         {/* WHY THIS MATTERS */}
         <WhyThisMatters
+          id="tour-cfo-unique-badge"
           T={T}
           title={t.dir === "rtl" ? "لماذا تهم ذكاء CFO" : "Why CFO Intelligence matters"}
           lead={t.dir === "rtl"
@@ -4519,7 +4706,7 @@ function CFOIntelligence({ topbarProps, T, t, isMobile, isTablet }) {
         {/* HERO STRIP — asymmetric, not uniform cards */}
         <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 300px", gap: 12, alignItems: "start" }}>
           {/* Primary hero — Input VAT at risk */}
-          <Card T={T} className="p-6" style={{ background: T.surface, position: "relative", borderLeft: `3px solid ${T.accent}` }}>
+          <Card id="tour-cfo-vat-risk-card" T={T} className="p-6" style={{ background: T.surface, position: "relative", borderLeft: `3px solid ${T.accent}` }}>
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 16 }}>
               <div>
                 <div style={{ fontSize: 11, fontWeight: 600, color: T.sub_text, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 6 }}>
@@ -4539,12 +4726,12 @@ function CFOIntelligence({ topbarProps, T, t, isMobile, isTablet }) {
                   raw="AED 47,234.12 across 4 vendors · 6 invoices · 0 fabricated"
                   syncedAt="Live · recomputed on each exception change"
                   note="Calculated from invoices currently in exception state where input VAT would be reclaimable under FTA rules. No industry benchmarks — your actual data only.">
-                  <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 18, height: 18, borderRadius: 999, background: T.bg, border: `1px solid ${T.border}`, color: T.sub_text, fontSize: 11, fontWeight: 600, cursor: "help" }}>i</span>
+                  <span id="tour-cfo-vat-risk-provenance" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 18, height: 18, borderRadius: 999, background: T.bg, border: `1px solid ${T.border}`, color: T.sub_text, fontSize: 11, fontWeight: 600, cursor: "help" }}>i</span>
                 </Provenance>
               </div>
             </div>
             {/* Vendor mini-bars */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div id="tour-cfo-vendor-bars" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {VAT_AT_RISK.slice(0, 3).map((v, i) => (
                 <div key={i} style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <div style={{ width: 90, fontSize: 11, color: T.sub_text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.vendor.split(' ')[0]}</div>
@@ -4564,14 +4751,14 @@ function CFOIntelligence({ topbarProps, T, t, isMobile, isTablet }) {
 
           {/* Secondary metrics — compact stacked */}
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <Card T={T} className="px-4 py-3">
+            <Card id="tour-cfo-cash-forecast-card" T={T} className="px-4 py-3">
               <div style={{ fontSize: 10, fontWeight: 600, color: T.sub_text, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 4 }}>
                 {t.dir === "rtl" ? "توقعات التدفق" : "Cash inflow forecast"}
               </div>
               <div style={{ fontSize: 20, fontWeight: 700, color: T.text, letterSpacing: "-0.02em", fontFamily: T.fontUI }}>AED 2.13M</div>
               <div style={{ fontSize: 11, color: T.sub_text, marginTop: 2 }}>{t.dir === "rtl" ? "6 أسابيع · مؤكد Peppol" : "6 weeks · Peppol-confirmed"}</div>
             </Card>
-            <Card T={T} className="px-4 py-3">
+            <Card id="tour-cfo-audit-defensibility-card" T={T} className="px-4 py-3">
               <div style={{ fontSize: 10, fontWeight: 600, color: T.sub_text, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 4 }}>
                 {t.dir === "rtl" ? "قابلية التدقيق" : "Audit defensibility"}
               </div>
@@ -4673,7 +4860,7 @@ function CFOIntelligence({ topbarProps, T, t, isMobile, isTablet }) {
               </BarChart>
             </ResponsiveContainer>
           </Card>
-          <Card T={T} className="p-5">
+          <Card id="tour-cfo-timeline-card" T={T} className="p-5">
             <div className="flex items-baseline justify-between mb-3">
               <div>
                 <div className="text-[18px] font-semibold mb-1" style={{ color: T.text, fontFamily: T.fontDisplay }}>{t.dir === "rtl" ? "جاهزية Peppol للأطراف المقابلة" : "Counterparty Peppol readiness"}</div>
@@ -4710,7 +4897,7 @@ function CFOIntelligence({ topbarProps, T, t, isMobile, isTablet }) {
         </div>
 
         {/* AUDIT DEFENSIBILITY */}
-        <Card T={T} className="p-5">
+        <Card id="tour-cfo-trend-card" T={T} className="p-5">
           <div className="flex items-baseline justify-between mb-4">
             <div>
               <div className="text-[18px] font-semibold" style={{ color: T.text, fontFamily: T.fontDisplay }}>{t.dir === "rtl" ? "توزيع درجات قابلية التدقيق" : "Audit-defensibility — invoice distribution"}</div>
@@ -4750,6 +4937,36 @@ function ERPSetupWizard({ T, t, onClose, onComplete }) {
   const [mappings, setMappings] = useState(null);
   const [syncResult, setSyncResult] = useState(null);
   const { push: pushToast } = useToast();
+
+  const orchestrator = typeof window !== "undefined" ? window.__demoOrchestrator : null;
+  const isTourActive = orchestrator?.running;
+  const activeJourney = orchestrator?.railProps?.journey?.id;
+  const stepIndex = orchestrator?.railProps?.stepIndex;
+
+  useEffect(() => {
+    if (isTourActive && activeJourney === "connect-erp") {
+      if (stepIndex === 3) {
+        setStep(1);
+        setPicked(ERPS.find(e => e.id === "sap_b1"));
+      } else if (stepIndex === 4) {
+        setStep(2);
+        setPicked(ERPS.find(e => e.id === "sap_b1"));
+        setCreds({ host: "gulfind-sap.cloud.sap" });
+      } else if (stepIndex === 5) {
+        setStep(3);
+        setPicked(ERPS.find(e => e.id === "sap_b1"));
+      } else if (stepIndex === 6) {
+        setStep(4);
+        setPicked(ERPS.find(e => e.id === "sap_b1"));
+      } else if (stepIndex === 7) {
+        setStep(5);
+        setPicked(ERPS.find(e => e.id === "sap_b1"));
+      } else if (stepIndex === 8) {
+        setStep(6);
+        setPicked(ERPS.find(e => e.id === "sap_b1"));
+      }
+    }
+  }, [isTourActive, activeJourney, stepIndex]);
 
   // Step 3: Schema discovery animation
   useEffect(() => {
@@ -4891,7 +5108,9 @@ function ERPSetupWizard({ T, t, onClose, onComplete }) {
               </div>
               <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))" }}>
                 {ERPS.map(e => (
-                  <button key={e.id} onClick={() => setPicked(e)}
+                  <button key={e.id}
+                    id={e.id === "sap_b1" ? "tour-wizard-erp-sap_b1" : undefined}
+                    onClick={() => setPicked(e)}
                     className="p-4 text-left transition"
                     style={{
                       background: picked?.id === e.id ? T.surface : T.bg,
@@ -4923,7 +5142,7 @@ function ERPSetupWizard({ T, t, onClose, onComplete }) {
                   ? `قدم بيانات اعتماد ${picked.name}. تُخزن مشفرة باستخدام مفاتيح Azure Key Vault.`
                   : `Provide ${picked.name} credentials. Stored encrypted in Azure Key Vault — never logged, never visible in plaintext.`}
               </div>
-              <Card T={T} className="p-5">
+              <Card id="tour-wizard-creds-card" T={T} className="p-5">
                 <div className="text-[12px] uppercase font-bold mb-3" style={{ color: T.sub_text, letterSpacing: "0.14em" }}>{picked.name} {t.dir === "rtl" ? "بيانات الاعتماد" : "credentials"}</div>
                 {(picked.id === "sap_b1" || picked.id === "tally") ? (
                   <div className="grid gap-3" style={{ gridTemplateColumns: "1fr 1fr" }}>
@@ -4991,7 +5210,7 @@ function ERPSetupWizard({ T, t, onClose, onComplete }) {
                   ? `يقوم Aarama بفحص قواعد بيانات ${picked.name} لتحديد الجداول والحقول المتعلقة بالفواتير.`
                   : `Aarama is scanning your ${picked.name} database to discover tables and fields related to invoicing.`}
               </div>
-              <Card T={T} className="p-6 text-center">
+              <Card id="tour-wizard-discovery-card" T={T} className="p-6 text-center">
                 <div className="flex items-center justify-center gap-12 mb-4">
                   <div>
                     <div className="text-[32px] font-bold tabular-nums" style={{ color: T.accent, fontFamily: T.fontDisplay }}>{discovered.tablesFound}</div>
@@ -5033,7 +5252,7 @@ function ERPSetupWizard({ T, t, onClose, onComplete }) {
                   ? "يقارن Aarama مخطط مصدرك بـ PINT-AE UBL 2.1 ويقترح تعيينات الحقول مع درجات الثقة."
                   : "Aarama matches your source schema against PINT-AE UBL 2.1 and proposes field mappings with confidence scores."}
               </div>
-              <div className="grid gap-3 mb-4" style={{ gridTemplateColumns: "1fr 1fr" }}>
+              <div id="tour-wizard-mappings-card" className="grid gap-3 mb-4" style={{ gridTemplateColumns: "1fr 1fr" }}>
                 <Card T={T} className="p-4">
                   <div className="text-[11px] uppercase font-bold" style={{ color: T.sub_text, letterSpacing: "0.12em" }}>{t.dir === "rtl" ? "تم تعيينها تلقائياً" : "Auto-mapped"}</div>
                   <div className="text-[28px] font-bold tabular-nums mt-1" style={{ color: "#15803D", fontFamily: T.fontDisplay }}>{mappings.autoMapped}</div>
@@ -5071,7 +5290,7 @@ function ERPSetupWizard({ T, t, onClose, onComplete }) {
                   ? "يقوم Aarama بسحب 10 فواتير عينة لاختبار التعيينات قبل التفعيل المباشر."
                   : "Aarama is pulling 10 sample invoices to test mappings end-to-end before going live."}
               </div>
-              <Card T={T} className="p-6">
+              <Card id="tour-wizard-test-sync-card" T={T} className="p-6">
                 <div className="flex items-center gap-8 mb-4">
                   <div className="flex-1">
                     <div className="text-[11px] uppercase font-bold mb-1" style={{ color: T.sub_text, letterSpacing: "0.12em" }}>{t.dir === "rtl" ? "تم السحب" : "Pulled"}</div>
@@ -5103,7 +5322,7 @@ function ERPSetupWizard({ T, t, onClose, onComplete }) {
           {/* STEP 6: Activate */}
           {step === 6 && picked && (
             <div>
-              <Card T={T} className="p-6 text-center">
+              <Card id="tour-wizard-activate-card" T={T} className="p-6 text-center">
                 <div className="flex items-center justify-center mb-4" style={{ width: 56, height: 56, margin: "0 auto", background: T.accentSoft, borderRadius: 999 }}>
                   <Check size={28} strokeWidth={2.5} style={{ color: T.accent }} />
                 </div>
@@ -5153,6 +5372,21 @@ function ERPSync({ topbarProps, T, t, setActive, setSelectedInvoice, onSyncRunni
   const [wizardOpen, setWizardOpen] = useState(false);
   const erp = ERPS.find(e => e.id === selectedERP);
 
+  const orchestrator = typeof window !== "undefined" ? window.__demoOrchestrator : null;
+  const isTourActive = orchestrator?.running;
+  const activeJourney = orchestrator?.railProps?.journey?.id;
+  const stepIndex = orchestrator?.railProps?.stepIndex;
+
+  useEffect(() => {
+    if (isTourActive && activeJourney === "connect-erp") {
+      if (stepIndex >= 2 && stepIndex <= 8) {
+        setWizardOpen(true);
+      } else {
+        setWizardOpen(false);
+      }
+    }
+  }, [isTourActive, activeJourney, stepIndex]);
+
   const start = () => {
     setEmitted([]); setRunning(true);
     onSyncRunning?.(true);
@@ -5183,7 +5417,7 @@ function ERPSync({ topbarProps, T, t, setActive, setSelectedInvoice, onSyncRunni
       <Topbar T={T} t={t} {...(topbarProps||{})} title={t.nav.erpSync} subtitle={t.dir === "rtl" ? "سحب الفواتير والتحقق منها فور وصولها" : "Pull invoices from your ERP · validate as they arrive"}
         actions={
           <div className="flex gap-2">
-            <Btn T={T} kind="secondary" icon={Plus} onClick={() => setWizardOpen(true)}>{t.dir === "rtl" ? "إضافة موصل" : "Add connector"}</Btn>
+            <Btn id="tour-add-connector-btn" T={T} kind="secondary" icon={Plus} onClick={() => setWizardOpen(true)}>{t.dir === "rtl" ? "إضافة موصل" : "Add connector"}</Btn>
             <Btn T={T} icon={running ? RefreshCw : Zap} onClick={start} disabled={running}>{running ? t.actions.syncing : emitted.length > 0 ? t.actions.runAgain : t.actions.triggerSync}</Btn>
           </div>
         } />
@@ -5209,7 +5443,7 @@ function ERPSync({ topbarProps, T, t, setActive, setSelectedInvoice, onSyncRunni
         {/* ERP SELECTOR */}
         <div>
           <div className="text-[11px] uppercase font-bold mb-2" style={{ color: T.sub_text, letterSpacing: "0.18em" }}>{t.connectedSystems}</div>
-          <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(140px,1fr))" }}>
+          <div id="tour-erp-selector-grid" className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(140px,1fr))" }}>
             {ERPS.map(e => {
               const isActive = selectedERP === e.id;
               return (
@@ -5750,7 +5984,7 @@ function SchemaMappingPage({ topbarProps, T, t, setActive }) {
         </div>
 
         {/* ── MAPPING TABLE ──────────────────────────────────────────────── */}
-        <Card T={T} className="overflow-hidden">
+        <Card id="tour-schema-mapping-rows" T={T} className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full" style={{ borderCollapse: "collapse" }}>
               <thead>
@@ -5769,7 +6003,7 @@ function SchemaMappingPage({ topbarProps, T, t, setActive }) {
               </thead>
               <tbody>
                 {visibleRows.map((row, i) => (
-                  <tr key={i} style={{ borderBottom: i < visibleRows.length - 1 ? `1px solid ${T.border}` : "none" }}>
+                  <tr key={i} id={row.src.includes("LicTradNum") ? "tour-schema-mapping-row-trn" : undefined} style={{ borderBottom: i < visibleRows.length - 1 ? `1px solid ${T.border}` : "none" }}>
                     <td className="px-4 py-3 align-top">
                       <span className="text-[11px] font-semibold px-2 py-0.5"
                             style={{ background: T.accentSoft, color: T.accent, borderRadius: T.rSm }}>
@@ -5813,7 +6047,7 @@ function SchemaMappingPage({ topbarProps, T, t, setActive }) {
 
         {/* ── TRANSFORM LIBRARY (expandable) ─────────────────────────────── */}
         {showTransformLib && (
-          <Card T={T} className="p-5">
+          <Card id="tour-schema-transform-library-panel" T={T} className="p-5">
             <div className="flex items-baseline justify-between mb-3">
               <div>
                 <div className="text-[15px] font-semibold" style={{ color: T.text }}>
@@ -7721,7 +7955,7 @@ function AuditLogPage({ topbarProps, T, t }) {
 
       <div className="flex-1 overflow-y-auto p-6" style={{ direction: t.dir }}>
         {/* Header banner */}
-        <div className="mb-5 p-4 flex items-center gap-3" style={{ background: T.accentSoft, borderRadius: T.rLg }}>
+        <div id="tour-audit-log-chain-verified" className="mb-5 p-4 flex items-center gap-3" style={{ background: T.accentSoft, borderRadius: T.rLg }}>
           <Shield size={20} style={{ color: T.accent }} strokeWidth={1.75} />
           <div className="flex-1">
             <div className="text-[18px] font-semibold" style={{ color: T.accent }}>
@@ -7733,7 +7967,7 @@ function AuditLogPage({ topbarProps, T, t }) {
                 : "Each event has a cryptographic hash chained to the previous · meets FTA 7-year retention requirement"}
             </div>
           </div>
-          <Btn T={T} kind="secondary" size="sm" icon={Download}>{t.dir === "rtl" ? "تصدير" : "Export"}</Btn>
+          <Btn id="tour-audit-log-export-btn" T={T} kind="secondary" size="sm" icon={Download}>{t.dir === "rtl" ? "تصدير" : "Export"}</Btn>
         </div>
 
         {/* Filter chips */}
@@ -7754,7 +7988,7 @@ function AuditLogPage({ topbarProps, T, t }) {
         </div>
 
         {/* Event timeline */}
-        <Card T={T} className="overflow-hidden">
+        <Card id="tour-audit-log-timeline" T={T} className="overflow-hidden">
           <div style={{ overflowX: "auto" }}>
           {filtered.map((e, i) => (
             <div key={e.id} style={{
@@ -8962,6 +9196,10 @@ export default function App() {
   const [viewportSim, setViewportSim] = useState("desktop"); // desktop | tablet | mobile
   const demoOrchestrator = useDemoOrchestrator(setActive, setThemeKey);
 
+  useEffect(() => {
+    try { window.__demoOrchestrator = demoOrchestrator; } catch {}
+  }, [demoOrchestrator]);
+
   // Viewport simulation — wraps the entire shell in a scaled container
   // so you can preview mobile layout without resizing the browser window
   const VIEWPORT_CONFIG = {
@@ -9182,7 +9420,7 @@ export default function App() {
 
         {/* ── DEMO DIRECTOR — replaces old Auto-demo button ── */}
         {demoOrchestrator.running && (
-          <DemoGuideRail T={T} t={t} {...demoOrchestrator.railProps} />
+          <TourHighlighter selector={demoOrchestrator.activeStep?.highlightSelector} />
         )}
       </div>
     </div>
@@ -9245,6 +9483,7 @@ function DemoShellPanel({ bridge, T_fallback }) {
   const [, rerender] = useState(0);
   const tick = () => rerender(n => n + 1);
   const b = bridge.current;
+  const drag = useDraggable(0, 0);
   if (!b) return null;
 
   const { themeKey, setThemeKey, viewportSim, setViewportSim, forceDesktop, toggleForceDesktop, demoOrchestrator, setActive, JOURNEYS } = b;
@@ -9270,9 +9509,13 @@ function DemoShellPanel({ bridge, T_fallback }) {
       width: 320, background: panelBg, border: `1px solid ${panelBorder}`,
       borderRadius: 10, boxShadow: "0 8px 32px rgba(0,0,0,0.6)",
       fontFamily: "system-ui, -apple-system, sans-serif", overflow: "hidden",
+      maxHeight: "85vh",
+      display: "flex",
+      flexDirection: "column",
+      transform: `translate(${drag.position.x}px, ${drag.position.y}px)`,
     }}>
       {/* Header */}
-      <div style={{ padding: "10px 14px 8px", borderBottom: `1px solid ${panelBorder}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div {...drag.dragProps} style={{ padding: "10px 14px 8px", borderBottom: `1px solid ${panelBorder}`, display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "grab" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
           <div style={{ width: 7, height: 7, borderRadius: 999, background: panelAccent }} />
           <span style={{ fontSize: 11, fontWeight: 700, color: panelText, letterSpacing: "0.1em", textTransform: "uppercase" }}>Demo Controls</span>
@@ -9292,24 +9535,43 @@ function DemoShellPanel({ bridge, T_fallback }) {
       <div style={{ padding: "8px 14px", borderBottom: `1px solid ${panelBorder}`, maxHeight: 200, overflowY: "auto" }}>
         {demoOrchestrator.running ? (
           <div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: panelText, marginBottom: 6 }}>
-              {demoOrchestrator.railProps.journey?.label}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: panelAccent, letterSpacing: "0.08em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>
+                {demoOrchestrator.railProps.journey?.label}
+              </div>
+              <span style={{ fontSize: 10, color: panelSub, fontFamily: "monospace", flexShrink: 0 }}>
+                Step {demoOrchestrator.railProps.stepIndex} of {demoOrchestrator.railProps.totalSteps}
+              </span>
             </div>
-            <div style={{ fontSize: 11, color: panelSub, marginBottom: 10, lineHeight: 1.5, borderLeft: `2px solid ${panelAccent}`, paddingLeft: 8 }}>
+            {/* Step Caption */}
+            <div style={{
+              fontSize: 12,
+              color: "#F1F5F9",
+              lineHeight: 1.6,
+              background: "#1E293B",
+              padding: "10px 12px",
+              borderRadius: 6,
+              borderLeft: `3px solid ${panelAccent}`,
+              marginBottom: 10,
+              maxHeight: 180,
+              overflowY: "auto",
+            }}>
               {demoOrchestrator.railProps.journey?.path[demoOrchestrator.railProps.stepIndex - 1]?.caption}
             </div>
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            {/* Navigation buttons */}
+            <div style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 6 }}>
               <button onClick={() => { demoOrchestrator.railProps.onPrev(); tick(); }}
                 disabled={demoOrchestrator.railProps.stepIndex <= 1}
-                style={{ flex: 1, padding: "5px", fontSize: 12, fontWeight: 600, borderRadius: 5, border: `1px solid ${panelBorder}`, background: "transparent", color: demoOrchestrator.railProps.stepIndex <= 1 ? panelSub : panelText, cursor: "pointer" }}>← Back</button>
-              <span style={{ fontSize: 11, color: panelSub, whiteSpace: "nowrap" }}>
-                {demoOrchestrator.railProps.stepIndex} / {demoOrchestrator.railProps.totalSteps}
-              </span>
+                style={{ flex: 1, padding: "6px", fontSize: 12, fontWeight: 600, borderRadius: 5, border: `1px solid ${panelBorder}`, background: "transparent", color: demoOrchestrator.railProps.stepIndex <= 1 ? panelSub : panelText, cursor: demoOrchestrator.railProps.stepIndex <= 1 ? "not-allowed" : "pointer", opacity: demoOrchestrator.railProps.stepIndex <= 1 ? 0.4 : 1 }}>← Back</button>
               <button onClick={() => { demoOrchestrator.railProps.onNext(); tick(); }}
-                style={{ flex: 1, padding: "5px", fontSize: 12, fontWeight: 600, borderRadius: 5, border: `1px solid ${panelAccent}`, background: panelAccent + "22", color: panelAccent, cursor: "pointer" }}>Next →</button>
+                style={{ flex: 2, padding: "6px", fontSize: 12, fontWeight: 600, borderRadius: 5, border: `1px solid ${panelAccent}`, background: panelAccent, color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
+                {demoOrchestrator.railProps.stepIndex >= demoOrchestrator.railProps.totalSteps ? "Done ✓" : "Next →"}
+              </button>
             </div>
             <button onClick={() => { demoOrchestrator.stopJourney(); tick(); }}
-              style={{ marginTop: 6, width: "100%", padding: "4px", fontSize: 11, color: panelSub, background: "transparent", border: `1px solid ${panelBorder}`, borderRadius: 5, cursor: "pointer" }}>Stop journey</button>
+              style={{ width: "100%", padding: "5px", fontSize: 11, fontWeight: 500, color: panelSub, background: "transparent", border: `1px solid ${panelBorder}`, borderRadius: 5, cursor: "pointer", transition: "color 0.2s" }}
+              onMouseEnter={e => e.target.style.color = "#EF4444"}
+              onMouseLeave={e => e.target.style.color = panelSub}>Stop journey</button>
           </div>
         ) : (
           Object.entries(journeyGroups).map(([group, journeys]) => (
