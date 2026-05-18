@@ -1,0 +1,65 @@
+<!-- Compliance Summary Content Block -->
+<!-- badge: 📋 {{period}} Report -->
+<!-- preheader: Your {{period}} compliance summary — {{pass_rate}}% pass rate across {{total}} invoices -->
+
+<h2 style="margin:0 0 8px;font-size:20px;font-weight:700;color:#E8EDF5;">
+  Compliance Summary — {{period}}
+</h2>
+<p style="margin:0 0 20px;font-size:14px;color:#7A8BA8;line-height:1.5;">
+  Here's your periodic compliance overview for your review.
+</p>
+
+<!-- Compliance Score -->
+<div style="background:{{level_bg}};border:1px solid {{level_border}};border-radius:10px;padding:20px;text-align:center;margin-bottom:24px;">
+  <div style="font-size:36px;font-weight:800;color:{{level_color}};font-family:'Courier New',monospace;">{{pass_rate}}%</div>
+  <div style="font-size:13px;font-weight:600;color:{{level_color}};margin-top:4px;">{{level_text}}</div>
+</div>
+
+<!-- KPIs -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
+  <tr>
+    <td width="33%" style="padding-right:8px;">
+      <div style="background:#0B0F1A;border:1px solid #1E2A45;border-radius:10px;padding:16px;text-align:center;">
+        <div style="font-size:22px;font-weight:700;color:#E8EDF5;font-family:'Courier New',monospace;">{{total}}</div>
+        <div style="font-size:9px;color:#4A5A78;text-transform:uppercase;letter-spacing:1px;margin-top:4px;">Invoices</div>
+      </div>
+    </td>
+    <td width="33%" style="padding:0 4px;">
+      <div style="background:#0B0F1A;border:1px solid #1E2A45;border-radius:10px;padding:16px;text-align:center;">
+        <div style="font-size:22px;font-weight:700;color:#FF9F43;font-family:'Courier New',monospace;">{{exceptions}}</div>
+        <div style="font-size:9px;color:#4A5A78;text-transform:uppercase;letter-spacing:1px;margin-top:4px;">Exceptions</div>
+      </div>
+    </td>
+    <td width="33%" style="padding-left:8px;">
+      <div style="background:#0B0F1A;border:1px solid #1E2A45;border-radius:10px;padding:16px;text-align:center;">
+        <div style="font-size:22px;font-weight:700;color:#FF6B6B;font-family:'Courier New',monospace;">AED {{penalty}}</div>
+        <div style="font-size:9px;color:#4A5A78;text-transform:uppercase;letter-spacing:1px;margin-top:4px;">Penalty Exposure</div>
+      </div>
+    </td>
+  </tr>
+</table>
+
+<!-- VAT Breakdown -->
+{{#has_vat_breakdown}}
+<div style="background:#0B0F1A;border:1px solid #1E2A45;border-radius:10px;padding:16px;margin-bottom:20px;">
+  <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#4A5A78;margin-bottom:12px;">VAT Category Breakdown</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    {{vat_rows}}
+  </table>
+</div>
+{{/has_vat_breakdown}}
+
+<!-- Top Failed Rules -->
+{{#has_top_rules}}
+<div style="background:#0B0F1A;border:1px solid #1E2A45;border-radius:10px;padding:16px;">
+  <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#4A5A78;margin-bottom:12px;">Top Failed Rules</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    {{rule_rows}}
+  </table>
+</div>
+{{/has_top_rules}}
+
+<p style="margin:20px 0 0;font-size:12px;color:#4A5A78;line-height:1.5;">
+  Penalty exposure is estimated based on Ministerial Decision No. 244 of 2024
+  (AED 10,000/month + AED 500 per non-compliant invoice).
+</p>

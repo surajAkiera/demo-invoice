@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aarama Platform Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#06080F;--surface:#0B1019;--card:#0F1524;--raised:#141C2F;
+  --border:#1A2440;--border-l:#243055;
+  --text:#E4EAF5;--dim:#7A8BA8;--muted:#3D4F6F;
+  --accent:#00D4AA;--accent-bg:rgba(0,212,170,.08);
+  --blue:#4A9EFF;--purple:#A78BFA;--warn:#FF9F43;--fail:#FF6B6B;--green:#10B981;
+  --cyan:#22D3EE;--pink:#F472B6;
+}
+body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* Page structure */
+.page{max-width:1440px;margin:0 auto;padding:40px 48px 80px}
+
+/* Header */
+.hdr{text-align:center;margin-bottom:64px;position:relative}
+.hdr::before{content:'';position:absolute;top:-40px;left:50%;transform:translateX(-50%);width:600px;height:600px;background:radial-gradient(circle,rgba(0,212,170,.06) 0%,transparent 70%);pointer-events:none;z-index:0}
+.hdr .logo{display:inline-flex;align-items:center;gap:14px;margin-bottom:20px;position:relative;z-index:1}
+.hdr .logo-mark{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#00D4AA,#00B894);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;color:var(--bg);box-shadow:0 0 40px rgba(0,212,170,.25)}
+.hdr .logo-text{text-align:left}
+.hdr .logo-text h1{font-size:28px;font-weight:800;letter-spacing:-1px}
+.hdr .logo-text span{font-size:10px;text-transform:uppercase;letter-spacing:3px;color:var(--dim)}
+.hdr h2{font-size:15px;font-weight:400;color:var(--dim);margin-bottom:12px;position:relative;z-index:1}
+.hdr .stats{display:flex;gap:32px;justify-content:center;margin-top:20px;position:relative;z-index:1}
+.hdr .stat{text-align:center}
+.hdr .stat .val{font-size:22px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hdr .stat .lbl{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-top:2px}
+
+/* Section */
+.section{margin-bottom:48px}
+.section-hdr{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.section-hdr .dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.section-hdr h3{font-size:11px;text-transform:uppercase;letter-spacing:3px;font-weight:700;color:var(--dim)}
+.section-hdr .line{flex:1;height:1px;background:var(--border)}
+
+/* Grid layouts */
+.grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* Connectors */
+.flow-row{display:flex;align-items:center;gap:0;margin:24px 0}
+.flow-arrow{flex-shrink:0;width:40px;height:2px;background:linear-gradient(90deg,var(--border-l),var(--accent));position:relative}
+.flow-arrow::after{content:'›';position:absolute;right:-4px;top:-9px;font-size:18px;color:var(--accent)}
+.flow-box{flex:1;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center}
+.flow-box h4{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.flow-box p{font-size:10px;color:var(--dim)}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;transition:all .2s}
+.card:hover{border-color:var(--border-l);transform:translateY(-1px);box-shadow:0 8px 32px rgba(0,0,0,.3)}
+.card .icon{font-size:18px;margin-bottom:8px}
+.card h4{font-size:12px;font-weight:700;margin-bottom:4px;letter-spacing:-.2px}
+.card p{font-size:10px;color:var(--dim);line-height:1.5}
+.card .tag{display:inline-block;font-size:8px;font-weight:600;text-transform:uppercase;letter-spacing:1px;padding:2px 6px;border-radius:3px;margin-top:8px}
+
+/* Colored accents */
+.accent-green{border-left:3px solid var(--accent)}
+.accent-blue{border-left:3px solid var(--blue)}
+.accent-purple{border-left:3px solid var(--purple)}
+.accent-warn{border-left:3px solid var(--warn)}
+.accent-fail{border-left:3px solid var(--fail)}
+.accent-cyan{border-left:3px solid var(--cyan)}
+.accent-pink{border-left:3px solid var(--pink)}
+.tag-green{background:rgba(0,212,170,.12);color:var(--accent)}
+.tag-blue{background:rgba(74,158,255,.12);color:var(--blue)}
+.tag-purple{background:rgba(167,139,250,.12);color:var(--purple)}
+.tag-warn{background:rgba(255,159,67,.12);color:var(--warn)}
+.tag-fail{background:rgba(255,107,107,.12);color:var(--fail)}
+.tag-cyan{background:rgba(34,211,238,.12);color:var(--cyan)}
+.tag-pink{background:rgba(244,114,182,.12);color:var(--pink)}
+
+/* Big feature panels */
+.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;position:relative;overflow:hidden}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
+.panel.p-green::before{background:linear-gradient(90deg,var(--accent),var(--green))}
+.panel.p-blue::before{background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.panel.p-purple::before{background:linear-gradient(90deg,var(--purple),var(--pink))}
+.panel.p-warn::before{background:linear-gradient(90deg,var(--warn),#FBBF24)}
+.panel h4{font-size:13px;font-weight:700;margin-bottom:4px}
+.panel .sub{font-size:10px;color:var(--dim);margin-bottom:14px}
+.panel .items{display:flex;flex-wrap:wrap;gap:6px}
+.panel .item{font-size:9px;padding:4px 8px;border-radius:4px;background:var(--raised);border:1px solid var(--border);color:var(--dim);font-weight:500}
+.panel .item.active{color:var(--text);border-color:var(--border-l)}
+
+/* Data flow diagram */
+.flow-diagram{display:grid;grid-template-columns:1fr 60px 1fr 60px 1fr 60px 1fr;align-items:center;margin:32px 0}
+.flow-node{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 12px;text-align:center}
+.flow-node h5{font-size:11px;font-weight:700;margin-bottom:2px}
+.flow-node p{font-size:9px;color:var(--dim)}
+.flow-conn{text-align:center;position:relative}
+.flow-conn::before{content:'';position:absolute;top:50%;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--border),var(--accent),var(--border))}
+.flow-conn span{position:relative;z-index:1;display:inline-block;background:var(--bg);padding:0 6px;font-size:8px;color:var(--accent);font-weight:600;text-transform:uppercase;letter-spacing:1px}
+
+/* Layers */
+.layer{position:relative;padding:20px;border:1px dashed var(--border);border-radius:12px;margin-bottom:16px}
+.layer-label{position:absolute;top:-9px;left:20px;background:var(--bg);padding:0 8px;font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:2px;color:var(--muted)}
+
+/* Number badges */
+.num{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;font-size:9px;font-weight:700;flex-shrink:0}
+
+/* Responsive */
+@media(max-width:900px){.grid-5{grid-template-columns:repeat(3,1fr)}.grid-4{grid-template-columns:repeat(2,1fr)}.flow-diagram{grid-template-columns:1fr}}
+
+/* Subtle animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.card,.panel,.flow-node{animation:fadeUp .5s ease-out both}
+.grid-5 .card:nth-child(2),.grid-4 .card:nth-child(2){animation-delay:.05s}
+.grid-5 .card:nth-child(3),.grid-4 .card:nth-child(3){animation-delay:.1s}
+.grid-5 .card:nth-child(4),.grid-4 .card:nth-child(4){animation-delay:.15s}
+.grid-5 .card:nth-child(5){animation-delay:.2s}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ════════════════ HEADER ════════════════ -->
+<div class="hdr">
+  <div class="logo">
+    <div class="logo-mark">A</div>
+    <div class="logo-text">
+      <h1>Aarama</h1>
+      <span>E-Invoicing Intelligence Platform</span>
+    </div>
+  </div>
+  <h2>UAE PINT-AE Compliant · AI-Powered Validation & Resolution · Enterprise Architecture</h2>
+  <div class="stats">
+    <div class="stat"><div class="val">31,000+</div><div class="lbl">Lines of Code</div></div>
+    <div class="stat"><div class="val">140+</div><div class="lbl">Validation Rules</div></div>
+    <div class="stat"><div class="val">39</div><div class="lbl">AI Resolver Rules</div></div>
+    <div class="stat"><div class="val">5</div><div class="lbl">ERP Connectors</div></div>
+    <div class="stat"><div class="val">45+</div><div class="lbl">API Endpoints</div></div>
+    <div class="stat"><div class="val">12</div><div class="lbl">DB Models</div></div>
+    <div class="stat"><div class="val">16</div><div class="lbl">Dashboard Pages</div></div>
+  </div>
+</div>
+
+<!-- ════════════════ DATA FLOW ════════════════ -->
+<div class="section">
+  <div class="section-hdr">
+    <div class="dot" style="background:var(--accent)"></div>
+    <h3>End-to-End Invoice Lifecycle</h3>
+    <div class="line"></div>
+  </div>
+  <div class="flow-diagram">
+    <div class="flow-node" style="border-left:3px solid var(--blue)">
+      <h5>📥 Ingest</h5>
+      <p>ERP Sync · OCR · CSV · API · Manual</p>
+    </div>
+    <div class="flow-conn"><span>Parse</span></div>
+    <div class="flow-node" style="border-left:3px solid var(--accent)">
+      <h5>✅ Validate</h5>
+      <p>140+ PINT-AE Rules · UBL · VAT</p>
+    </div>
+    <div class="flow-conn"><span>Resolve</span></div>
+    <div class="flow-node" style="border-left:3px solid var(--purple)">
+      <h5>🤖 AI Fix</h5>
+      <p>39 Rules · Auto-Correction · LLM</p>
+    </div>
+    <div class="flow-conn"><span>Submit</span></div>
+    <div class="flow-node" style="border-left:3px solid var(--warn)">
+      <h5>📤 FTA</h5>
+      <p>ASP Relay · QR Stamp · TDD Report</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ LAYER 1: INGESTION ════════════════ -->
+<div class="section">
+  <div class="section-hdr">
+    <div class="dot" style="background:var(--blue)"></div>
+    <h3>Layer 1 — Ingestion & Connectivity</h3>
+    <div class="line"></div>
+  </div>
+  <div class="grid-5">
+    <div class="card accent-blue">
+      <div class="icon">🔗</div>
+      <h4>Zoho Books</h4>
+      <p>OAuth 2.0 refresh flow · Invoice + credit note mapping · UAE VAT tax codes · Emirate detection</p>
+      <div class="tag tag-blue">OAuth 2.0</div>
+    </div>
+    <div class="card accent-blue">
+      <div class="icon">📊</div>
+      <h4>QuickBooks Online</h4>
+      <p>Intuit OAuth · Realm-based multi-tenancy · Custom TRN fields · SalesItemLineDetail mapping</p>
+      <div class="tag tag-blue">OAuth 2.0</div>
+    </div>
+    <div class="card accent-blue">
+      <div class="icon">🌐</div>
+      <h4>Xero</h4>
+      <p>OAuth 2.0 + PKCE · Tenant-scoped API · History push-back · Address → emirate inference</p>
+      <div class="tag tag-blue">OAuth 2.0</div>
+    </div>
+    <div class="card accent-blue">
+      <div class="icon">🏢</div>
+      <h4>SAP Business One</h4>
+      <p>Service Layer REST · Session-based auth · DocEntry mapping · Debit note support</p>
+      <div class="tag tag-cyan">Session API</div>
+    </div>
+    <div class="card accent-blue">
+      <div class="icon">💻</div>
+      <h4>Tally Prime</h4>
+      <p>XML over HTTP · Local network · Voucher type mapping · Company ledger extraction</p>
+      <div class="tag tag-cyan">Network</div>
+    </div>
+  </div>
+
+  <div style="margin-top:14px" class="grid-4">
+    <div class="card accent-cyan">
+      <div class="icon">📷</div>
+      <h4>OCR Extraction</h4>
+      <p>Image/PDF → structured data · Regex hardening · Field confidence scoring · Multi-format support</p>
+      <div class="tag tag-cyan">Computer Vision</div>
+    </div>
+    <div class="card accent-cyan">
+      <div class="icon">📦</div>
+      <h4>Bulk CSV Upload</h4>
+      <p>Multi-row CSV → invoice batch · Column mapping · Template download · Parallel validation</p>
+      <div class="tag tag-cyan">Batch</div>
+    </div>
+    <div class="card accent-cyan">
+      <div class="icon">⚡</div>
+      <h4>REST API</h4>
+      <p>45+ endpoints · OpenAPI 3.0 · Sandbox mode · Rate-limited · API key scoping</p>
+      <div class="tag tag-cyan">FastAPI</div>
+    </div>
+    <div class="card accent-cyan">
+      <div class="icon">🔄</div>
+      <h4>Generic Connectors</h4>
+      <p>REST adapter · CSV adapter · Custom field mapping · Transform pipeline · User-configurable</p>
+      <div class="tag tag-cyan">Extensible</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ LAYER 2: VALIDATION ENGINE ════════════════ -->
+<div class="section">
+  <div class="section-hdr">
+    <div class="dot" style="background:var(--accent)"></div>
+    <h3>Layer 2 — PINT-AE Validation Engine v2.1</h3>
+    <div class="line"></div>
+  </div>
+
+  <div class="grid-3">
+    <div class="panel p-green">
+      <h4>PINT Shared Rules (IBR-001 → IBR-091)</h4>
+      <div class="sub">OpenPeppol international business rules — structural, arithmetic, cross-field</div>
+      <div class="items">
+        <div class="item active">Invoice number presence</div>
+        <div class="item active">Date format (ISO 8601)</div>
+        <div class="item active">Currency code (ISO 4217)</div>
+        <div class="item active">Sum of line net amounts</div>
+        <div class="item active">Tax total arithmetic</div>
+        <div class="item active">Total inclusive calculation</div>
+        <div class="item active">Amount due derivation</div>
+        <div class="item active">Line ID uniqueness</div>
+        <div class="item active">Quantity × price = net</div>
+        <div class="item active">Payment means code</div>
+        <div class="item">+ 81 more rules</div>
+      </div>
+    </div>
+
+    <div class="panel p-green">
+      <h4>UAE Jurisdiction Rules (IBR-128-AE → IBR-162-AE)</h4>
+      <div class="sub">Federal Tax Authority requirements — TRN, emirates, doc types, VAT categories</div>
+      <div class="items">
+        <div class="item active">TRN 15-digit format</div>
+        <div class="item active">TRN "100" prefix</div>
+        <div class="item active">Luhn check digit</div>
+        <div class="item active">Emirate subdivision codes</div>
+        <div class="item active">Country code = AE</div>
+        <div class="item active">Doc type 380/381/383/389</div>
+        <div class="item active">FTZ doc type (81)</div>
+        <div class="item active">Seller endpoint scheme</div>
+        <div class="item active">Buyer endpoint scheme</div>
+        <div class="item active">Legal ID presence</div>
+        <div class="item">+ 25 more rules</div>
+      </div>
+    </div>
+
+    <div class="panel p-green">
+      <h4>Aligned VAT & Code Lists</h4>
+      <div class="sub">Complete VAT category logic + ISO/UNECE code validation</div>
+      <div class="items">
+        <div class="item active">Standard (S) — 5%</div>
+        <div class="item active">Zero-rated (Z) — 0%</div>
+        <div class="item active">Exempt (E)</div>
+        <div class="item active">Out-of-scope (O)</div>
+        <div class="item active">Reverse charge (AE)</div>
+        <div class="item active">Not subject (AA)</div>
+        <div class="item active">ISO 4217 currencies</div>
+        <div class="item active">ISO 3166 countries</div>
+        <div class="item active">UNECE Rec.20 UOM</div>
+        <div class="item active">EAS scheme IDs</div>
+        <div class="item active">Self-billing (SB-001→011)</div>
+        <div class="item">Calculation rules (CALC-*)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ LAYER 3: AI INTELLIGENCE ════════════════ -->
+<div class="section">
+  <div class="section-hdr">
+    <div class="dot" style="background:var(--purple)"></div>
+    <h3>Layer 3 — AI-Powered Exception Resolution</h3>
+    <div class="line"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel p-purple">
+      <h4>Rule-Based Auto-Resolver (39 Rules)</h4>
+      <div class="sub">Deterministic corrections — instant, no LLM cost, 100% auditable</div>
+      <div class="items">
+        <div class="item active">TRN format correction</div>
+        <div class="item active">Date normalization</div>
+        <div class="item active">Currency code lookup</div>
+        <div class="item active">Total recalculation</div>
+        <div class="item active">VAT arithmetic fix</div>
+        <div class="item active">Line net recomputation</div>
+        <div class="item active">Amount due derivation</div>
+        <div class="item active">Country code inference</div>
+        <div class="item active">Emirate code mapping</div>
+        <div class="item active">UOM code standardization</div>
+        <div class="item active">Payment means defaulting</div>
+        <div class="item active">Endpoint scheme fix</div>
+        <div class="item">+ 27 more patterns</div>
+      </div>
+    </div>
+
+    <div class="panel p-purple">
+      <h4>LLM-Powered Resolution</h4>
+      <div class="sub">Multi-provider AI for complex exceptions — context-aware, explainable fixes</div>
+      <div class="items">
+        <div class="item active">Claude (Anthropic)</div>
+        <div class="item active">GPT-4 (OpenAI)</div>
+        <div class="item active">Gemini (Google)</div>
+        <div class="item active">Structured prompts</div>
+        <div class="item active">Confidence scoring</div>
+        <div class="item active">Explanation chain</div>
+        <div class="item active">Bulk resolution</div>
+        <div class="item active">Demo scenarios</div>
+        <div class="item active">Provider fallback</div>
+        <div class="item active">Cost tracking</div>
+        <div class="item active">Audit trail</div>
+        <div class="item">Token usage analytics</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ LAYER 4: SUBMISSION & COMPLIANCE ════════════════ -->
+<div class="section">
+  <div class="section-hdr">
+    <div class="dot" style="background:var(--warn)"></div>
+    <h3>Layer 4 — Submission, Compliance & Reporting</h3>
+    <div class="line"></div>
+  </div>
+
+  <div class="grid-4">
+    <div class="card accent-warn">
+      <div class="icon">📤</div>
+      <h4>ASP Relay Engine</h4>
+      <p>Multi-provider ASP abstraction · Edakom, Comitale, Zoho configs · Webhook inbound · State machine (8 states, 10 transitions)</p>
+      <div class="tag tag-warn">Stateful</div>
+    </div>
+    <div class="card accent-warn">
+      <div class="icon">📜</div>
+      <h4>UBL XML Generator</h4>
+      <p>Invoice → OASIS UBL 2.1 XML · BIS 3.0 profile · Full PINT-AE extensions · Namespace compliant</p>
+      <div class="tag tag-warn">UBL 2.1</div>
+    </div>
+    <div class="card accent-warn">
+      <div class="icon">🔐</div>
+      <h4>QR & Crypto Stamp</h4>
+      <p>TLV encoding (8 tags) · ECDSA-P256 signature · Pure Python QR matrix · Base64 embeddable · FTA Phase 2 compliant</p>
+      <div class="tag tag-warn">ECDSA</div>
+    </div>
+    <div class="card accent-warn">
+      <div class="icon">📑</div>
+      <h4>Reporting Suite</h4>
+      <p>VAT Return · Compliance Scorecard · Invoice Register · Exception Aging · PDF & CSV export · Branded templates</p>
+      <div class="tag tag-warn">6 Reports</div>
+    </div>
+  </div>
+
+  <div style="margin-top:14px" class="grid-3">
+    <div class="card accent-green">
+      <div class="icon">📄</div>
+      <h4>PDF Invoice Renderer</h4>
+      <p>Visual invoice PDF · Seller/buyer blocks · Line items table · Validation stamp · Legal footer · Print-ready</p>
+      <div class="tag tag-green">fpdf2</div>
+    </div>
+    <div class="card accent-green">
+      <div class="icon">📧</div>
+      <h4>Email Notifications</h4>
+      <p>SendGrid + SMTP · 4 branded templates · Exception alert · Submission confirm · Batch complete · Compliance summary</p>
+      <div class="tag tag-green">Dark mode</div>
+    </div>
+    <div class="card accent-green">
+      <div class="icon">🔔</div>
+      <h4>Outbound Webhooks</h4>
+      <p>8 event types · HMAC-SHA256 signing · Replay protection · 3-attempt exponential backoff · Per-tenant configuration</p>
+      <div class="tag tag-green">Real-time</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ LAYER 5: PLATFORM ════════════════ -->
+<div class="section">
+  <div class="section-hdr">
+    <div class="dot" style="background:var(--fail)"></div>
+    <h3>Layer 5 — Platform Infrastructure</h3>
+    <div class="line"></div>
+  </div>
+
+  <div class="grid-4">
+    <div class="card accent-fail">
+      <div class="icon">🗄️</div>
+      <h4>Data Layer</h4>
+      <p>PostgreSQL · SQLAlchemy 2.0 async · 12 models · Alembic migrations · Row-level security · JSONB metadata</p>
+      <div class="tag tag-fail">Async</div>
+    </div>
+    <div class="card accent-fail">
+      <div class="icon">⚡</div>
+      <h4>API Gateway</h4>
+      <p>FastAPI · OpenAPI 3.0 docs · CORS · Rate limiting (Redis sliding window) · API key auth · Scope enforcement</p>
+      <div class="tag tag-fail">FastAPI</div>
+    </div>
+    <div class="card accent-pink">
+      <div class="icon">🔒</div>
+      <h4>Security</h4>
+      <p>API key SHA-256 hashing · HMAC webhook signing · Credential encryption · TTL key cache · IP rate limiting</p>
+      <div class="tag tag-pink">Zero-trust</div>
+    </div>
+    <div class="card accent-pink">
+      <div class="icon">📋</div>
+      <h4>Audit & Compliance</h4>
+      <p>Full activity trail · Entity-level tracking · CSV/JSON export · Date filtering · State history · IP logging</p>
+      <div class="tag tag-pink">Immutable</div>
+    </div>
+  </div>
+
+  <div style="margin-top:14px" class="grid-4">
+    <div class="card accent-fail">
+      <div class="icon">🐳</div>
+      <h4>Containerization</h4>
+      <p>Multi-stage Docker build · Standalone Next.js · Docker Compose (app + DB + Redis) · K8s manifests</p>
+      <div class="tag tag-fail">Docker</div>
+    </div>
+    <div class="card accent-fail">
+      <div class="icon">⏱️</div>
+      <h4>Background Tasks</h4>
+      <p>Celery + Redis broker · Async bulk validation · Task polling · Progress tracking · Retry policies</p>
+      <div class="tag tag-fail">Celery</div>
+    </div>
+    <div class="card accent-pink">
+      <div class="icon">🧪</div>
+      <h4>Testing</h4>
+      <p>100+ unit tests · E2E harness (10 suites) · Validation engine coverage · API contract tests · CI-ready</p>
+      <div class="tag tag-pink">pytest</div>
+    </div>
+    <div class="card accent-pink">
+      <div class="icon">🌍</div>
+      <h4>i18n & Localization</h4>
+      <p>English + Arabic · RTL layout support · 280+ translation keys · Noto Sans Arabic · Language switcher</p>
+      <div class="tag tag-pink">EN / AR</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ LAYER 6: FRONTEND ════════════════ -->
+<div class="section">
+  <div class="section-hdr">
+    <div class="dot" style="background:var(--cyan)"></div>
+    <h3>Layer 6 — Dashboard & User Interface</h3>
+    <div class="line"></div>
+  </div>
+
+  <div class="layer">
+    <div class="layer-label" style="color:var(--cyan)">Next.js 15 App Router · 16 Pages · Code-Split · Standalone Docker</div>
+    <div class="grid-4" style="margin-top:8px">
+      <div class="card" style="border-left:3px solid var(--accent)"><h4>📊 Dashboard</h4><p>KPIs · Recharts (area, bar, pie) · Real-time data · Demo fallback</p></div>
+      <div class="card" style="border-left:3px solid var(--blue)"><h4>📄 Invoices</h4><p>List + detail + [id] routing · Validation results · Timeline · Re-validate</p></div>
+      <div class="card" style="border-left:3px solid var(--green)"><h4>➕ Submit</h4><p>JSON editor · Sandbox toggle · Inline validation · Result display</p></div>
+      <div class="card" style="border-left:3px solid var(--purple)"><h4>📷 OCR Upload</h4><p>Drag-drop · Image/PDF · Extract preview · Auto-validate</p></div>
+    </div>
+    <div class="grid-4" style="margin-top:12px">
+      <div class="card" style="border-left:3px solid var(--cyan)"><h4>📦 Bulk CSV</h4><p>CSV upload · Template download · Progress bar · Batch results</p></div>
+      <div class="card" style="border-left:3px solid var(--warn)"><h4>⚠️ Exceptions</h4><p>Exception list · AI resolve button · Manual fix · Status tracking</p></div>
+      <div class="card" style="border-left:3px solid var(--pink)"><h4>📑 Reports</h4><p>6 report types · PDF/CSV download · Compliance scorecard</p></div>
+      <div class="card" style="border-left:3px solid var(--fail)"><h4>⏱️ Tasks</h4><p>Async job tracker · Polling · Duration · Status badges</p></div>
+    </div>
+    <div class="grid-4" style="margin-top:12px">
+      <div class="card"><h4>📈 Analytics</h4><p>Trend charts · Top failures · Volume · By doc type</p></div>
+      <div class="card"><h4>🏢 Vendors</h4><p>Trading partner directory · TRN lookup · Invoice count</p></div>
+      <div class="card"><h4>📋 Audit</h4><p>Activity log · Date filter · CSV/JSON export · IP tracking</p></div>
+      <div class="card"><h4>⚙️ Settings</h4><p>API keys · Webhooks · ERP config · Notifications · Language</p></div>
+    </div>
+  </div>
+
+  <div style="margin-top:14px" class="grid-3">
+    <div class="card accent-cyan"><h4>✅ Compliance Checklist</h4><p>Phase 1/2/3 readiness tracker · Status indicators · Deadline countdown</p></div>
+    <div class="card accent-cyan"><h4>🧮 Penalty Calculator</h4><p>Public landing page · 11 industry presets · AED penalty math · Lead capture · Legal framework</p></div>
+    <div class="card accent-cyan"><h4>🎨 Design System</h4><p>Sidebar · KPICard · DataTable · StatusBadge · DropZone · PageShell · Btn · Loading</p></div>
+  </div>
+</div>
+
+<!-- ════════════════ LEGAL FRAMEWORK ════════════════ -->
+<div class="section">
+  <div class="section-hdr">
+    <div class="dot" style="background:var(--muted)"></div>
+    <h3>Regulatory Foundation</h3>
+    <div class="line"></div>
+  </div>
+  <div class="grid-4">
+    <div class="card" style="border-top:2px solid var(--muted)"><h4 class="mono" style="font-size:10px">Cabinet Decision 106/2023</h4><p>Mandatory e-invoicing establishment for UAE</p></div>
+    <div class="card" style="border-top:2px solid var(--muted)"><h4 class="mono" style="font-size:10px">Ministerial Decision 243/2024</h4><p>PINT-AE standard definition & technical specs</p></div>
+    <div class="card" style="border-top:2px solid var(--muted)"><h4 class="mono" style="font-size:10px">Ministerial Decision 244/2024</h4><p>Penalty framework, timelines, enforcement</p></div>
+    <div class="card" style="border-top:2px solid var(--muted)"><h4 class="mono" style="font-size:10px">Federal Decree-Law 8/2017</h4><p>UAE Value Added Tax legislation</p></div>
+  </div>
+</div>
+
+<!-- ════════════════ TECH STACK ════════════════ -->
+<div class="section">
+  <div class="section-hdr">
+    <div class="dot" style="background:var(--dim)"></div>
+    <h3>Technology Stack</h3>
+    <div class="line"></div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">Python 3.12</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">FastAPI</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">SQLAlchemy 2.0</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">PostgreSQL</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">Redis</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">Celery</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">Next.js 15</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">React 19</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">Recharts</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">Tailwind CSS</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">Docker</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">Kubernetes</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">fpdf2</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">httpx</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">Alembic</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">pytest</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">SendGrid</span>
+    <span class="item" style="font-size:10px;padding:6px 12px;border-radius:6px;background:var(--card);border:1px solid var(--border);color:var(--text);font-weight:500">Claude / GPT-4 / Gemini</span>
+  </div>
+</div>
+
+<!-- ════════════════ FOOTER ════════════════ -->
+<div style="text-align:center;margin-top:60px;padding-top:32px;border-top:1px solid var(--border)">
+  <div style="font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase">Aarama Ventures · UAE E-Invoicing Intelligence Platform · v2.1.4</div>
+  <div style="font-size:9px;color:var(--border-l);margin-top:6px">Architecture Document · Confidential</div>
+</div>
+
+</div>
+</body>
+</html>

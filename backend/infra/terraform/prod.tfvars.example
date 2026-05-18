@@ -1,0 +1,19 @@
+# Aarama — Production Variables (UAE North)
+# Copy to prod.tfvars and fill in pg_admin_password
+
+environment      = "prod"
+location         = "uaenorth"
+project          = "aarama"
+
+# PostgreSQL
+pg_admin_password = ""  # SET THIS — use: openssl rand -base64 32
+pg_sku            = "GP_Standard_D2s_v3"
+pg_storage_mb     = 65536  # 64GB
+
+# AKS
+aks_node_count   = 3
+aks_node_vm_size = "Standard_D4s_v3"
+
+# Redis
+redis_sku      = "Standard"
+redis_capacity = 1

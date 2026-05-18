@@ -1,0 +1,99 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: aarama
+      POSTGRES_PASSWORD: aarama_secret
+      POSTGRES_DB: aarama_einvoice
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts:/docker-entrypoint-initdb.d  # Auto-run SQL on first start
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aarama -d aarama_einvoice"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --forwarded-allow-ips='*' --reload
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://aarama:aarama_secret@db:5432/aarama_einvoice
+      REDIS_URL: redis://redis:6379/0
+      AARAMA_ENV: development
+      ASP_PROVIDER: sandbox
+      EMAIL_PROVIDER: console
+      OCR_PROVIDER: auto
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/app  # Hot reload in dev
+      - ./scripts:/app/scripts
+    restart: unless-stopped
+
+  worker:
+    build: .
+    command: celery -A app.tasks worker --loglevel=info --concurrency=2
+              -Q validation,submission,reports,ocr,notifications
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://aarama:aarama_secret@db:5432/aarama_einvoice
+      REDIS_URL: redis://redis:6379/0
+      AARAMA_ENV: development
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/app
+    restart: unless-stopped
+
+  beat:
+    build: .
+    command: celery -A app.tasks beat --loglevel=info
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/app
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: https://e-invoice.aarama.in
+    depends_on:
+      - api
+    volumes:
+      - ./frontend/src:/app/src  # Hot reload in dev
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+

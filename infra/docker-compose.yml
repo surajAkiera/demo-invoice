@@ -1,0 +1,124 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Aarama production compose
+#
+# Layout assumed at the deployment root:
+#   .
+#   ├── E-invoicing/               (FastAPI backend repo)
+#   ├── aarama-prod/               (Next.js frontend, this repo)
+#   ├── docker-compose.yml         (this file, copied from aarama-prod/infra/)
+#   ├── infra/nginx.conf           (copied from aarama-prod/infra/)
+#   └── .env                       (production secrets, see .env.example)
+#
+# Single ingress (nginx :80) routes:
+#   /            → Next.js (frontend) — root redirects to /demo
+#   /demo        → Next.js (frontend) — the integrated demo product
+#   /api/v1/*    → FastAPI (api)
+#   /health      → FastAPI (api)
+#   /docs, /redoc, /openapi.json → FastAPI (handy in prod for partner integrators)
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aarama}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aarama_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-aarama_einvoice}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aarama} -d ${POSTGRES_DB:-aarama_einvoice}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --forwarded-allow-ips='*' --workers 2
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aarama}:${POSTGRES_PASSWORD:-aarama_secret}@db:5432/${POSTGRES_DB:-aarama_einvoice}
+      REDIS_URL: redis://redis:6379/0
+      AARAMA_ENV: ${AARAMA_ENV:-production}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-DO-NOT-USE-IN-PRODUCTION-set-real-32plus-char-secret-in-env}
+      ASP_PROVIDER: ${ASP_PROVIDER:-sandbox}
+      OCR_PROVIDER: ${OCR_PROVIDER:-auto}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-none}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AUTH0_DOMAIN: ${AUTH0_DOMAIN:-}
+      AUTH0_AUDIENCE: ${AUTH0_AUDIENCE:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    command: celery -A app.tasks worker --loglevel=info --concurrency=2 -Q validation,submission,reports,ocr,notifications
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aarama}:${POSTGRES_PASSWORD:-aarama_secret}@db:5432/${POSTGRES_DB:-aarama_einvoice}
+      REDIS_URL: redis://redis:6379/0
+      AARAMA_ENV: ${AARAMA_ENV:-production}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-DO-NOT-USE-IN-PRODUCTION-set-real-32plus-char-secret-in-env}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+  beat:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    command: celery -A app.tasks beat --loglevel=info
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aarama}:${POSTGRES_PASSWORD:-aarama_secret}@db:5432/${POSTGRES_DB:-aarama_einvoice}
+      REDIS_URL: redis://redis:6379/0
+      AARAMA_ENV: ${AARAMA_ENV:-production}
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      # Browser hits /api/v1 (same-origin via nginx) — no public URL needed.
+      NEXT_PUBLIC_API_BASE_URL: /api/v1
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./infra/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - frontend
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:

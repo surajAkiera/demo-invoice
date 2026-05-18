@@ -1,0 +1,46 @@
+# Aarama E-Invoicing Platform — Python Dependencies
+# Project Airborne Session 04
+
+# Web framework
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.18
+
+# Database
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+alembic==1.14.1
+
+# Validation / Config
+pydantic==2.10.4
+pydantic-settings==2.7.1
+
+# Redis (for Celery in Session 07+)
+redis==5.2.1
+
+# Celery async workers (Session 17)
+celery[redis]==5.4.0
+
+# PDF report generation (Session 15)
+reportlab>=4.1.0
+
+# Auth — JWT with RS256/JWKS support (Session 18)
+PyJWT[crypto]>=2.8.0
+
+# Excel parsing for bulk upload (Session 13)
+openpyxl>=3.1.0
+
+# HTTP client (for ASP gateway + LLM providers: Groq, Anthropic)
+httpx==0.28.1
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.25.0
+httpx==0.28.1
+
+# Utilities
+python-dateutil==2.9.0
+python-dotenv==1.0.1
+
+# Crypto (ECDSA signing for e-invoice stamps)
+cryptography>=42.0.0

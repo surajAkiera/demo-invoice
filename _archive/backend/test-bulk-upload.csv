@@ -1,0 +1,6 @@
+invoice_number,issue_date,due_date,type_code,currency_code,seller_name,seller_trn,buyer_name,buyer_trn,item_description,quantity,unit_code,unit_price,vat_category,vat_rate
+BULK-2026-001,2026-04-01,2026-05-01,380,AED,Gulf Industrial Supplies LLC,100345678901234,Al Habtoor Group,100111222333444,Reinforced Steel Rebar 12mm,300,TNE,3200.00,S,5.00
+BULK-2026-002,2026-04-02,2026-05-02,380,AED,Gulf Industrial Supplies LLC,100345678901234,Emaar Properties,100222333444555,Construction Grade Cement 43,1500,TNE,210.00,S,5.00
+BULK-2026-003,2026-04-03,2026-05-03,380,AED,Gulf Industrial Supplies LLC,100345678901234,DP World,100333444555666,Industrial Lubricants Bulk,400,LTR,75.00,S,5.00
+BULK-2026-004,2026-04-04,2026-05-04,380,AED,Gulf Industrial Supplies LLC,100345678901234,Etihad Airways,1004445556,Aviation Fasteners Titanium,2000,EA,185.00,S,5.00
+BULK-2026-005,2026-04-05,,380,AED,Gulf Industrial Supplies LLC,100345678901234,Masdar Clean Energy,100555666777888,Solar Panel Mounting Frames,120,EA,4500.00,Z,0.00

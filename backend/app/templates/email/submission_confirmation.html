@@ -1,0 +1,53 @@
+<!-- Submission Confirmation Content Block -->
+<!-- badge: ✅ Accepted -->
+<!-- preheader: Invoice {{invoice_number}} has been accepted by the Federal Tax Authority -->
+
+<h2 style="margin:0 0 8px;font-size:20px;font-weight:700;color:#10b981;">
+  Invoice Accepted by FTA
+</h2>
+<p style="margin:0 0 24px;font-size:14px;color:#7A8BA8;line-height:1.5;">
+  Invoice <strong style="color:#E8EDF5;">{{invoice_number}}</strong> has been successfully validated and accepted.
+</p>
+
+<!-- Invoice Card -->
+<div style="background:#0B0F1A;border:1px solid #1E2A45;border-radius:10px;padding:20px;margin-bottom:20px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td style="padding:6px 0;">
+        <span style="font-size:12px;color:#4A5A78;">Invoice Number</span><br>
+        <span style="font-size:15px;font-weight:600;color:#E8EDF5;font-family:'Courier New',monospace;">{{invoice_number}}</span>
+      </td>
+      <td align="right" style="padding:6px 0;">
+        <span style="font-size:12px;color:#4A5A78;">Amount</span><br>
+        <span style="font-size:15px;font-weight:700;color:#00D4AA;font-family:'Courier New',monospace;">AED {{amount}}</span>
+      </td>
+    </tr>
+    <tr><td colspan="2" style="height:1px;background:#1E2A45;padding:0;"></td></tr>
+    <tr>
+      <td style="padding:6px 0;">
+        <span style="font-size:12px;color:#4A5A78;">Buyer</span><br>
+        <span style="font-size:14px;color:#E8EDF5;">{{buyer_name}}</span>
+      </td>
+      <td align="right" style="padding:6px 0;">
+        <span style="font-size:12px;color:#4A5A78;">Date</span><br>
+        <span style="font-size:14px;color:#E8EDF5;">{{date}}</span>
+      </td>
+    </tr>
+    <tr><td colspan="2" style="height:1px;background:#1E2A45;padding:0;"></td></tr>
+    <tr>
+      <td style="padding:6px 0;">
+        <span style="font-size:12px;color:#4A5A78;">Submission ID</span><br>
+        <span style="font-size:13px;color:#4A9EFF;font-family:'Courier New',monospace;">{{submission_id}}</span>
+      </td>
+      <td align="right" style="padding:6px 0;">
+        <span style="font-size:12px;color:#4A5A78;">Validation</span><br>
+        <span style="font-size:12px;font-weight:600;color:#10b981;background:rgba(16,185,129,0.12);padding:3px 8px;border-radius:4px;">{{rules_passed}} / {{rules_total}} rules passed</span>
+      </td>
+    </tr>
+  </table>
+</div>
+
+<p style="margin:0;font-size:12px;color:#4A5A78;line-height:1.5;">
+  This invoice has been transmitted to the Federal Tax Authority via the accredited service provider.
+  A copy of the validation report is available in your Aarama dashboard.
+</p>

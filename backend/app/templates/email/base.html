@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="color-scheme" content="light dark">
+  <title>{{subject}}</title>
+  <!--[if mso]>
+  <style>table,td{font-family:Arial,sans-serif!important}</style>
+  <![endif]-->
+  <style>
+    /* Reset */
+    body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+    table,td{mso-table-lspace:0;mso-table-rspace:0}
+    img{-ms-interpolation-mode:bicubic;border:0;height:auto;line-height:100%;outline:none;text-decoration:none}
+    body{margin:0;padding:0;width:100%!important;background-color:#0B0F1A}
+
+    /* Dark mode */
+    @media(prefers-color-scheme:dark){
+      .bg-body{background-color:#0B0F1A!important}
+      .bg-card{background-color:#121829!important}
+      .bg-header{background-color:#0D1220!important}
+      .text-main{color:#E8EDF5!important}
+      .text-secondary{color:#7A8BA8!important}
+    }
+
+    /* Responsive */
+    @media screen and (max-width:600px){
+      .container{width:100%!important;padding:12px!important}
+      .stack{display:block!important;width:100%!important}
+      .hide-mobile{display:none!important}
+    }
+  </style>
+</head>
+<body class="bg-body" style="margin:0;padding:0;background-color:#0B0F1A;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+
+<!-- Preheader (hidden preview text) -->
+<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">
+  {{preheader}}
+</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0B0F1A;">
+  <tr>
+    <td align="center" style="padding:24px 12px;">
+      <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+
+        <!-- HEADER -->
+        <tr>
+          <td class="bg-header" style="background:#0D1220;border-radius:12px 12px 0 0;padding:24px 32px;border-bottom:1px solid #1E2A45;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td width="44">
+                  <div style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#00D4AA,#00B894);text-align:center;line-height:40px;font-weight:800;font-size:18px;color:#0B0F1A;">A</div>
+                </td>
+                <td style="padding-left:12px;">
+                  <div style="font-size:18px;font-weight:700;color:#E8EDF5;letter-spacing:-0.5px;">Aarama</div>
+                  <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#4A5A78;">E-Invoicing Platform</div>
+                </td>
+                <td align="right">
+                  <span style="font-size:11px;font-weight:600;color:#00D4AA;background:rgba(0,212,170,0.12);padding:4px 10px;border-radius:6px;">{{badge}}</span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- ACCENT BAR -->
+        <tr>
+          <td style="height:3px;background:linear-gradient(90deg,#00D4AA,#4A9EFF,#A78BFA);"></td>
+        </tr>
+
+        <!-- BODY -->
+        <tr>
+          <td class="bg-card" style="background:#121829;padding:32px;border:1px solid #1E2A45;border-top:none;">
+            {{content}}
+          </td>
+        </tr>
+
+        <!-- CTA -->
+        {{#cta}}
+        <tr>
+          <td class="bg-card" style="background:#121829;padding:0 32px 32px;border:1px solid #1E2A45;border-top:none;">
+            <table role="presentation" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="border-radius:8px;background:linear-gradient(135deg,#00D4AA,#00B894);">
+                  <a href="{{cta_url}}" target="_blank" style="display:inline-block;padding:14px 32px;font-size:14px;font-weight:700;color:#0B0F1A;text-decoration:none;letter-spacing:0.3px;">
+                    {{cta_text}}
+                  </a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        {{/cta}}
+
+        <!-- FOOTER -->
+        <tr>
+          <td style="background:#0D1220;border-radius:0 0 12px 12px;padding:20px 32px;border:1px solid #1E2A45;border-top:none;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="font-size:11px;color:#4A5A78;line-height:1.6;">
+                  <div>Aarama E-Invoicing Platform · PINT-AE Engine v2.1</div>
+                  <div>UAE e-Invoicing Intelligence · <a href="https://aarama.ae" style="color:#4A9EFF;text-decoration:none;">aarama.ae</a></div>
+                </td>
+                <td align="right" style="font-size:11px;color:#4A5A78;">
+                  <a href="{{unsubscribe_url}}" style="color:#4A5A78;text-decoration:underline;">Unsubscribe</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

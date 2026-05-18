@@ -1,0 +1,31 @@
+name: Deploy E-Invoicing to Azure VM
+
+on:
+  push:
+    branches:
+      - main  # Triggers the deployment whenever you push to the main branch
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Deploy to Server via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VM_IP_ADDRESS }}
+          username: ${{ secrets.VM_HOST }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd ~/E-invoicing
+            
+            git fetch origin main
+            
+            
+            git reset --hard origin/main
+            docker compose up -d --build --pull --remove-orphans
+            docker system prune -f
+            

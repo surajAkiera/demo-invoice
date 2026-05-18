@@ -1,0 +1,14 @@
+.env
+/.env
+/node_modules
+/dist
+/build
+/coverage
+/.vscode
+.DS_Store
+frontend/node_modules
+frontend/.env.local
+frontend/.env.development.local
+.venv
+__pycache__
+*.pyc
